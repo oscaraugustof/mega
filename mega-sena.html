@@ -132,6 +132,49 @@
     }
     .status.success { color: #15803d; font-weight: 600; }
     .status.error { color: #b91c1c; font-weight: 600; }
+    .filter-bar {
+      display: grid;
+      gap: 8px;
+      margin: 0 0 18px;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #f8fafc;
+    }
+    .filter-toggle {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      cursor: pointer;
+    }
+    .filter-toggle.disabled {
+      opacity: 0.62;
+      cursor: not-allowed;
+    }
+    .filter-toggle input {
+      margin: 2px 0 0;
+      width: 17px;
+      height: 17px;
+      accent-color: var(--accent);
+      flex: 0 0 auto;
+    }
+    .filter-copy { display: grid; gap: 3px; }
+    .filter-title { font-weight: 700; }
+    .filter-desc,
+    .filter-hint {
+      font-size: 0.84rem;
+      line-height: 1.4;
+      color: var(--muted);
+    }
+    .filter-hint { margin: 0; }
+    .filter-hint[hidden] { display: none; }
+    .filter-note {
+      margin: -6px 0 16px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--accent-dark);
+    }
+    .filter-note[hidden] { display: none; }
     .tabs {
       display: flex;
       gap: 4px;
@@ -423,6 +466,17 @@
     </section>
 
     <section class="card">
+      <div class="filter-bar">
+        <label class="filter-toggle" id="megaFilterCard" for="megaFilter">
+          <input type="checkbox" id="megaFilter" disabled>
+          <span class="filter-copy">
+            <span class="filter-title" id="megaFilterLabel">Somente Mega da Virada</span>
+            <span class="filter-desc" id="megaFilterDesc">Considera apenas sorteios de 31/12 ou 01/01 desde 2008.</span>
+          </span>
+        </label>
+        <p class="filter-hint" id="megaFilterHint">É necessário um arquivo com uma coluna de data legível para usar este filtro.</p>
+      </div>
+
       <div class="tabs" id="tabsList" role="tablist" aria-label="Seções">
         <button type="button" role="tab" id="tabFrequency" data-tab="frequency" aria-selected="true" aria-controls="panelFrequency">Frequência</button>
         <button type="button" role="tab" id="tabGenerator" data-tab="generator" aria-selected="false" aria-controls="panelGenerator">Gerador</button>
@@ -445,6 +499,7 @@
               <div class="stat-value" id="statAverage">0</div>
             </div>
           </div>
+          <p class="filter-note" id="filterNote" hidden></p>
           <div class="grid" id="numberGrid" role="list"></div>
           <div class="legend">
             <div class="legend-bar" aria-hidden="true"></div>
@@ -512,8 +567,14 @@
           error_unsupported: 'Formato de arquivo não suportado. Use .xlsx, .csv ou .tsv.',
           tabFrequency: 'Frequência',
           tabGenerator: 'Gerador',
+          megaFilterLabel: 'Somente Mega da Virada',
+          megaFilterDesc: 'Considera apenas sorteios de 31/12 ou 01/01 desde 2008.',
+          megaFilterUnavailable: 'É necessário um arquivo com uma coluna de data legível para usar este filtro.',
+          filterNote: 'Exibindo {draws} de {total} sorteios (Mega da Virada).',
           emptyTitle: 'Carregue um arquivo para começar',
           emptyHint: 'Os números de 1 a 60 serão coloridos do verde (menos sorteados) ao vermelho (mais sorteados).',
+          emptyNoMegaTitle: 'Nenhum sorteio da Mega da Virada encontrado',
+          emptyNoMegaHint: 'Desative o filtro para analisar todos os sorteios do arquivo.',
           statDraws: 'Sorteios',
           statAverage: 'Média por número',
           numberAria: 'Número {n}: {count} sorteios',
@@ -525,10 +586,12 @@
           methodWeightedTitle: 'Ponderado pela frequência',
           methodWeightedDesc: 'Dá mais peso aos números sorteados abaixo da média: w = máx(média − frequência, 0,1 × média). Números acima da média continuam possíveis.',
           weightedDisabledHint: 'Carregue um arquivo de dados para desbloquear este método.',
+          weightedNoMegaHint: 'Nenhum sorteio da Mega da Virada encontrado para este arquivo.',
           generate: 'Gerar 6 números',
           resultTitle: 'Resultado',
           resultPlaceholder: 'Clique em gerar para sortear 6 números.',
-          resultMeta: 'Método: {method}'
+          resultMeta: 'Método: {method}',
+          resultMetaFiltered: 'Método: {method} • Mega da Virada'
         },
         en: {
           pageTitle: 'Mega-Sena Analyzer',
@@ -546,8 +609,14 @@
           error_unsupported: 'Unsupported file format. Use .xlsx, .csv or .tsv.',
           tabFrequency: 'Frequency',
           tabGenerator: 'Generator',
+          megaFilterLabel: 'Mega da Virada only',
+          megaFilterDesc: 'Includes only draws on 12/31 or 01/01 from 2008 onward.',
+          megaFilterUnavailable: 'A file with a readable date column is required to use this filter.',
+          filterNote: 'Showing {draws} of {total} draws (Mega da Virada).',
           emptyTitle: 'Load a file to get started',
           emptyHint: 'Numbers from 1 to 60 will be colored from green (least drawn) to red (most drawn).',
+          emptyNoMegaTitle: 'No Mega da Virada draws found',
+          emptyNoMegaHint: 'Turn off the filter to analyze all draws in the file.',
           statDraws: 'Draws',
           statAverage: 'Average per number',
           numberAria: 'Number {n}: {count} draws',
@@ -559,20 +628,28 @@
           methodWeightedTitle: 'Weighted by frequency',
           methodWeightedDesc: 'Gives more weight to numbers drawn below average: w = max(average − frequency, 0.1 × average). Above-average numbers remain possible.',
           weightedDisabledHint: 'Load a data file to unlock this method.',
+          weightedNoMegaHint: 'No Mega da Virada draws found for this file.',
           generate: 'Generate 6 numbers',
           resultTitle: 'Result',
           resultPlaceholder: 'Click generate to draw 6 numbers.',
-          resultMeta: 'Method: {method}'
+          resultMeta: 'Method: {method}',
+          resultMetaFiltered: 'Method: {method} • Mega da Virada'
         }
       };
 
       var state = {
         lang: 'pt',
+        draws: null,
+        dates: null,
+        hasUsableDates: false,
+        filterMegaDaVirada: false,
+        totalLoaded: 0,
         stats: null,
         activeTab: 'frequency',
         method: 'uniform',
         result: null,
         resultMethod: null,
+        resultFiltered: false,
         message: null
       };
 
@@ -607,21 +684,79 @@
         return Number.isInteger(parsed) ? parsed : null;
       }
 
+      function parseDrawDate(value) {
+        var text = String(value === null || value === undefined ? '' : value).trim();
+        if (!text) return null;
+
+        var day;
+        var month;
+        var year;
+        var isoMatch = /^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})(?:[T\s].*)?$/.exec(text);
+        if (isoMatch) {
+          year = Number(isoMatch[1]);
+          month = Number(isoMatch[2]);
+          day = Number(isoMatch[3]);
+        } else {
+          var dayFirstMatch = /^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})(?:[T\s].*)?$/.exec(text);
+          if (dayFirstMatch) {
+            day = Number(dayFirstMatch[1]);
+            month = Number(dayFirstMatch[2]);
+            year = Number(dayFirstMatch[3]);
+          } else if (/^\d+(?:\.\d+)?$/.test(text)) {
+            var serial = Number(text);
+            if (serial < 1 || serial > 2958465) return null;
+            var serialDays = Math.floor(serial);
+            if (serialDays < 60) serialDays += 1;
+            var serialDate = new Date(Date.UTC(1899, 11, 30) + serialDays * 86400000);
+            day = serialDate.getUTCDate();
+            month = serialDate.getUTCMonth() + 1;
+            year = serialDate.getUTCFullYear();
+          } else {
+            return null;
+          }
+        }
+
+        if (!Number.isInteger(day) || !Number.isInteger(month) || !Number.isInteger(year)) return null;
+        if (year < 1900 || year > 9999 || month < 1 || month > 12 || day < 1) return null;
+        var check = new Date(Date.UTC(year, month - 1, day));
+        if (check.getUTCFullYear() !== year || check.getUTCMonth() !== month - 1 || check.getUTCDate() !== day) {
+          return null;
+        }
+        return { day: day, month: month, year: year };
+      }
+
+      function isMegaDaVirada(date) {
+        if (!date || date.year < 2008) return false;
+        return (date.day === 31 && date.month === 12) || (date.day === 1 && date.month === 1);
+      }
+
       function parseDrawRows(rows) {
         if (!Array.isArray(rows)) {
-          return { ok: false, error: 'missing_headers', draws: [], skippedRows: 0 };
+          return { ok: false, error: 'missing_headers', draws: [], dates: [], hasUsableDates: false, skippedRows: 0 };
         }
 
         var headerIndex = -1;
         var columnByBall = null;
+        var dateColumn = -1;
         for (var r = 0; r < rows.length; r++) {
           var candidate = Array.isArray(rows[r]) ? rows[r] : [];
           var columns = {};
+          var candidateDateColumn = -1;
           for (var c = 0; c < candidate.length; c++) {
-            var match = /^bola0?([1-6])$/.exec(normalizeHeader(candidate[c]));
+            var normalized = normalizeHeader(candidate[c]);
+            var match = /^bola0?([1-6])$/.exec(normalized);
             if (match) {
               var ballIndex = Number(match[1]);
               if (columns[ballIndex] === undefined) columns[ballIndex] = c;
+            }
+            if (candidateDateColumn === -1 && (
+              normalized === 'data' ||
+              normalized === 'date' ||
+              normalized.indexOf('datadosorteio') === 0 ||
+              normalized.indexOf('datasorteio') === 0 ||
+              normalized.indexOf('drawdate') === 0
+            )) {
+              candidateDateColumn = c;
             }
           }
           var foundAll = true;
@@ -631,15 +766,17 @@
           if (foundAll) {
             headerIndex = r;
             columnByBall = columns;
+            dateColumn = candidateDateColumn;
             break;
           }
         }
 
         if (headerIndex === -1) {
-          return { ok: false, error: 'missing_headers', draws: [], skippedRows: 0 };
+          return { ok: false, error: 'missing_headers', draws: [], dates: [], hasUsableDates: false, skippedRows: 0 };
         }
 
         var draws = [];
+        var dates = [];
         var skippedRows = 0;
         for (var rowIndex = headerIndex + 1; rowIndex < rows.length; rowIndex++) {
           var row = Array.isArray(rows[rowIndex]) ? rows[rowIndex] : [];
@@ -666,16 +803,24 @@
 
           if (valid) {
             draws.push(numbers);
+            dates.push(dateColumn !== -1 ? parseDrawDate(row[dateColumn]) : null);
           } else {
             skippedRows++;
           }
         }
 
         if (draws.length === 0) {
-          return { ok: false, error: 'no_draws', draws: [], skippedRows: skippedRows };
+          return { ok: false, error: 'no_draws', draws: [], dates: [], hasUsableDates: false, skippedRows: skippedRows };
         }
 
-        return { ok: true, draws: draws, skippedRows: skippedRows };
+        var hasUsableDates = dates.some(function (date) { return Boolean(date); });
+        return {
+          ok: true,
+          draws: draws,
+          dates: dates,
+          hasUsableDates: hasUsableDates,
+          skippedRows: skippedRows
+        };
       }
 
       function decodeXml(value) {
@@ -1097,6 +1242,38 @@
         return 60 - 60 * Math.max(0, Math.min(1, highRatio));
       }
 
+      function isMegaFilterActive() {
+        return Boolean(state.filterMegaDaVirada && state.hasUsableDates);
+      }
+
+      function getActiveDraws() {
+        if (!state.draws) return [];
+        if (!isMegaFilterActive()) return state.draws;
+        var filtered = [];
+        for (var i = 0; i < state.draws.length; i++) {
+          if (isMegaDaVirada(state.dates && state.dates[i])) {
+            filtered.push(state.draws[i]);
+          }
+        }
+        return filtered;
+      }
+
+      function recomputeStats() {
+        if (!state.draws) {
+          state.stats = null;
+        } else {
+          var activeDraws = getActiveDraws();
+          state.stats = activeDraws.length > 0 ? computeStats(activeDraws) : null;
+        }
+        if (state.method === 'weighted' && !state.stats) state.method = 'uniform';
+      }
+
+      function clearResult() {
+        state.result = null;
+        state.resultMethod = null;
+        state.resultFiltered = false;
+      }
+
       var dom = {};
 
       function cacheDom() {
@@ -1104,7 +1281,8 @@
           'pageTitle', 'pageSubtitle', 'langSwitchGroup', 'langPt', 'langEn', 'uploadBox',
           'fileInput', 'uploadTitle', 'uploadHint', 'fileStatus', 'tabsList', 'tabFrequency', 'tabGenerator',
           'panelFrequency', 'panelGenerator', 'emptyState', 'emptyTitle', 'emptyHint',
-          'frequencyContent', 'statDrawsLabel', 'statDraws', 'statAverageLabel', 'statAverage',
+          'megaFilterCard', 'megaFilter', 'megaFilterLabel', 'megaFilterDesc', 'megaFilterHint',
+          'frequencyContent', 'statDrawsLabel', 'statDraws', 'statAverageLabel', 'statAverage', 'filterNote',
           'numberGrid', 'legendMin', 'legendAvg', 'legendMax', 'methodUniformCard',
           'methodUniform', 'methodUniformTitle', 'methodUniformDesc', 'methodWeightedCard',
           'methodWeighted', 'methodWeightedTitle', 'methodWeightedDesc', 'weightedDisabledHint',
@@ -1123,6 +1301,9 @@
           uploadHint: 'uploadHint',
           tabFrequency: 'tabFrequency',
           tabGenerator: 'tabGenerator',
+          megaFilterLabel: 'megaFilterLabel',
+          megaFilterDesc: 'megaFilterDesc',
+          megaFilterHint: 'megaFilterUnavailable',
           emptyTitle: 'emptyTitle',
           emptyHint: 'emptyHint',
           statDrawsLabel: 'statDraws',
@@ -1167,11 +1348,30 @@
         dom.panelGenerator.hidden = isFrequency;
       }
 
+      function renderFilter() {
+        var usableDates = Boolean(state.hasUsableDates);
+        var active = isMegaFilterActive();
+        dom.megaFilter.disabled = !usableDates;
+        dom.megaFilter.checked = active;
+        dom.megaFilterCard.classList.toggle('disabled', !usableDates);
+        dom.megaFilterHint.hidden = usableDates;
+      }
+
       function renderFrequency() {
+        var activeFilter = isMegaFilterActive();
         if (!state.stats) {
           dom.emptyState.hidden = false;
           dom.frequencyContent.hidden = true;
           dom.numberGrid.innerHTML = '';
+          dom.filterNote.hidden = true;
+          dom.filterNote.textContent = '';
+          if (state.draws && activeFilter) {
+            dom.emptyTitle.textContent = t('emptyNoMegaTitle');
+            dom.emptyHint.textContent = t('emptyNoMegaHint');
+          } else {
+            dom.emptyTitle.textContent = t('emptyTitle');
+            dom.emptyHint.textContent = t('emptyHint');
+          }
           return;
         }
         var stats = state.stats;
@@ -1182,6 +1382,16 @@
         dom.legendMin.textContent = t('legendMin', { value: stats.min });
         dom.legendAvg.textContent = t('legendAvg', { value: stats.average.toFixed(1) });
         dom.legendMax.textContent = t('legendMax', { value: stats.max });
+        if (activeFilter) {
+          dom.filterNote.hidden = false;
+          dom.filterNote.textContent = t('filterNote', {
+            draws: stats.totalDraws,
+            total: state.totalLoaded
+          });
+        } else {
+          dom.filterNote.hidden = true;
+          dom.filterNote.textContent = '';
+        }
 
         dom.numberGrid.innerHTML = '';
         for (var number = 1; number <= TOTAL_NUMBERS; number++) {
@@ -1216,6 +1426,11 @@
         dom.methodUniform.checked = state.method === 'uniform';
         dom.methodWeighted.checked = state.method === 'weighted' && hasStats;
         dom.weightedDisabledHint.hidden = hasStats;
+        if (!hasStats) {
+          dom.weightedDisabledHint.textContent = (state.draws && isMegaFilterActive())
+            ? t('weightedNoMegaHint')
+            : t('weightedDisabledHint');
+        }
         dom.generateBtn.disabled = state.method === 'weighted' && !hasStats;
 
         dom.resultBalls.innerHTML = '';
@@ -1230,7 +1445,8 @@
           dom.resultMeta.hidden = false;
           var resultMethod = state.resultMethod || state.method;
           var methodKey = resultMethod === 'weighted' ? 'methodWeightedTitle' : 'methodUniformTitle';
-          dom.resultMeta.textContent = t('resultMeta', { method: t(methodKey) });
+          var metaKey = state.resultFiltered ? 'resultMetaFiltered' : 'resultMeta';
+          dom.resultMeta.textContent = t(metaKey, { method: t(methodKey) });
         } else {
           dom.resultPlaceholder.hidden = false;
           dom.resultMeta.hidden = true;
@@ -1240,6 +1456,7 @@
 
       function renderAll() {
         renderStatus();
+        renderFilter();
         renderTabs();
         renderFrequency();
         renderGenerator();
@@ -1253,9 +1470,12 @@
       }
 
       function failFile(errorKey) {
+        state.draws = null;
+        state.dates = null;
+        state.hasUsableDates = false;
+        state.totalLoaded = 0;
         state.stats = null;
-        state.result = null;
-        state.resultMethod = null;
+        clearResult();
         state.message = { key: errorKey, type: 'error' };
         if (state.method === 'weighted') state.method = 'uniform';
         renderAll();
@@ -1288,9 +1508,12 @@
           if (!parsed.ok) {
             failFile('error_' + parsed.error);
           } else {
-            state.stats = computeStats(parsed.draws);
-            state.result = null;
-            state.resultMethod = null;
+            state.draws = parsed.draws;
+            state.dates = parsed.dates;
+            state.hasUsableDates = parsed.hasUsableDates;
+            state.totalLoaded = parsed.draws.length;
+            clearResult();
+            recomputeStats();
             state.message = {
               key: 'loaded',
               params: { draws: parsed.draws.length, skipped: parsed.skippedRows },
@@ -1317,6 +1540,18 @@
         dom.tabGenerator.addEventListener('click', function () {
           state.activeTab = 'generator';
           renderTabs();
+        });
+
+        dom.megaFilter.addEventListener('change', function () {
+          if (!state.hasUsableDates) {
+            dom.megaFilter.checked = false;
+            renderFilter();
+            return;
+          }
+          state.filterMegaDaVirada = dom.megaFilter.checked;
+          clearResult();
+          recomputeStats();
+          renderAll();
         });
 
         dom.fileInput.addEventListener('change', function () {
@@ -1363,6 +1598,7 @@
             state.result = generateUniform();
             state.resultMethod = 'uniform';
           }
+          state.resultFiltered = isMegaFilterActive();
           renderGenerator();
         });
 
@@ -1372,6 +1608,8 @@
 
       global.MegaSena = {
         parseDrawRows: parseDrawRows,
+        parseDrawDate: parseDrawDate,
+        isMegaDaVirada: isMegaDaVirada,
         parseCsvText: parseCsvText,
         parseXlsxBuffer: parseXlsxBuffer,
         computeStats: computeStats,
