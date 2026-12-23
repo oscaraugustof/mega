@@ -1,0 +1,1394 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Analisador Mega-Sena</title>
+  <style>
+    :root {
+      --bg: #f3f6fc;
+      --surface: #ffffff;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --accent: #2563eb;
+      --accent-dark: #1d4ed8;
+      --radius: 16px;
+      color-scheme: light;
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 12% -10%, #dbeafe 0, transparent 36%),
+        radial-gradient(circle at 92% 0%, #dcfce7 0, transparent 30%),
+        var(--bg);
+      color: var(--ink);
+    }
+    .app-header {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 28px 20px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+    .brand h1 {
+      margin: 0 0 6px;
+      font-size: clamp(1.55rem, 3vw, 2.1rem);
+      letter-spacing: -0.03em;
+    }
+    .brand p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+    .lang-switch {
+      display: inline-flex;
+      gap: 2px;
+      padding: 4px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.9);
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+    }
+    .lang-switch button {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-size: 0.85rem;
+      font-weight: 700;
+      padding: 7px 13px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .lang-switch button[aria-pressed="true"] {
+      background: var(--accent);
+      color: #fff;
+    }
+    main {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 0 20px 48px;
+      display: grid;
+      gap: 18px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.05);
+    }
+    .upload-box {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 16px 18px;
+      border: 1.5px dashed #a5b4fc;
+      border-radius: 14px;
+      background: #f8faff;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+    }
+    .upload-box:hover,
+    .upload-box.dragover {
+      border-color: var(--accent);
+      background: #eef2ff;
+    }
+    .upload-box.dragover { transform: translateY(-1px); }
+    .upload-box input {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .upload-icon {
+      flex: 0 0 auto;
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: #dbeafe;
+      color: var(--accent-dark);
+      display: grid;
+      place-items: center;
+    }
+    .upload-icon svg { width: 22px; height: 22px; }
+    .upload-copy { display: grid; gap: 3px; }
+    .upload-title { font-weight: 700; }
+    .upload-hint { font-size: 0.86rem; color: var(--muted); }
+    .status {
+      margin: 10px 2px 0;
+      min-height: 1.3em;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+    .status.success { color: #15803d; font-weight: 600; }
+    .status.error { color: #b91c1c; font-weight: 600; }
+    .tabs {
+      display: flex;
+      gap: 4px;
+      border-bottom: 1px solid var(--border);
+      margin: -4px -4px 18px;
+      padding: 0 4px;
+      overflow-x: auto;
+    }
+    .tabs button {
+      border: 0;
+      border-bottom: 3px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-weight: 700;
+      padding: 11px 16px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color 0.15s ease, border-color 0.15s ease;
+    }
+    .tabs button:hover { color: var(--ink); }
+    .tabs button[aria-selected="true"] {
+      color: var(--accent-dark);
+      border-bottom-color: var(--accent);
+    }
+    .panel[hidden] { display: none; }
+    .stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .stat {
+      min-width: 132px;
+      padding: 10px 14px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #f8fafc;
+    }
+    .stat-label {
+      font-size: 0.73rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .stat-value {
+      margin-top: 2px;
+      font-size: 1.3rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(10, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .tile {
+      min-height: 68px;
+      padding: 8px 4px;
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      color: #fff;
+      box-shadow:
+        inset 0 0 0 1px rgba(255, 255, 255, 0.16),
+        0 3px 8px rgba(15, 23, 42, 0.1);
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+    .tile:hover {
+      transform: translateY(-2px);
+      box-shadow:
+        inset 0 0 0 1px rgba(255, 255, 255, 0.24),
+        0 7px 14px rgba(15, 23, 42, 0.16);
+    }
+    .tile-number {
+      font-size: 1.08rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+    }
+    .tile-count {
+      font-size: 0.76rem;
+      font-weight: 600;
+      opacity: 0.95;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+    }
+    .legend { margin-top: 18px; }
+    .legend-bar {
+      height: 12px;
+      border-radius: 999px;
+      background: linear-gradient(
+        90deg,
+        hsl(120, 62%, 32%),
+        hsl(60, 62%, 32%) 50%,
+        hsl(0, 62%, 32%)
+      );
+    }
+    .legend-labels {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 7px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+    .legend-labels span:nth-child(2) { text-align: center; }
+    .legend-labels span:last-child { text-align: right; }
+    .empty {
+      padding: 42px 20px;
+      border: 1px dashed var(--border);
+      border-radius: 14px;
+      background: #fafcff;
+      text-align: center;
+      color: var(--muted);
+    }
+    .empty h2 {
+      margin: 0 0 8px;
+      color: var(--ink);
+      font-size: 1.1rem;
+    }
+    .empty p { margin: 0 auto; max-width: 520px; line-height: 1.5; }
+    .methods {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .method {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 14px;
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      background: #fff;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+    }
+    .method.selected {
+      border-color: var(--accent);
+      background: #f5f8ff;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+    .method.disabled {
+      opacity: 0.58;
+      cursor: not-allowed;
+      background: #f8fafc;
+    }
+    .method input {
+      margin: 3px 0 0;
+      accent-color: var(--accent);
+      width: 17px;
+      height: 17px;
+      flex: 0 0 auto;
+    }
+    .method-title {
+      display: block;
+      margin-bottom: 4px;
+      font-weight: 700;
+    }
+    .method-desc {
+      display: block;
+      font-size: 0.86rem;
+      line-height: 1.45;
+      color: var(--muted);
+    }
+    .hint {
+      margin: 0 2px 14px;
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+    .hint[hidden] { display: none; }
+    .generate-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .primary {
+      border: 0;
+      border-radius: 11px;
+      padding: 11px 20px;
+      background: var(--accent);
+      color: #fff;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 6px 14px rgba(37, 99, 235, 0.25);
+      transition: background 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease;
+    }
+    .primary:hover:not(:disabled) {
+      background: var(--accent-dark);
+      transform: translateY(-1px);
+      box-shadow: 0 8px 18px rgba(37, 99, 235, 0.3);
+    }
+    .primary:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+    .result {
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+    }
+    .result h3 {
+      margin: 0;
+      font-size: 0.95rem;
+    }
+    .balls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: 13px 0 8px;
+      min-height: 56px;
+    }
+    .ball {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: linear-gradient(145deg, #3b82f6, #1d4ed8);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-size: 1.22rem;
+      font-weight: 800;
+      box-shadow: 0 6px 14px rgba(37, 99, 235, 0.28);
+    }
+    .result-placeholder {
+      margin: 12px 0 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+    .result-placeholder[hidden] { display: none; }
+    .result-meta {
+      margin: 0;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+    .result-meta[hidden] { display: none; }
+    @media (max-width: 760px) {
+      .card { padding: 16px; }
+      .grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+      .tile { min-height: 60px; }
+      .legend-labels { font-size: 0.74rem; }
+    }
+    @media (max-width: 430px) {
+      .app-header { padding-top: 20px; }
+      .grid { gap: 6px; }
+      .tile-number { font-size: 0.98rem; }
+      .tile-count { font-size: 0.68rem; }
+      .ball { width: 48px; height: 48px; font-size: 1.05rem; }
+    }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand">
+      <h1 id="pageTitle">Analisador Mega-Sena</h1>
+      <p id="pageSubtitle">Analise a frequência dos números e gere jogos com dois algoritmos.</p>
+    </div>
+    <div class="lang-switch" id="langSwitchGroup" role="group" aria-label="Idioma">
+      <button type="button" id="langPt" data-lang="pt" aria-pressed="true">Português</button>
+      <button type="button" id="langEn" data-lang="en" aria-pressed="false">English</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="card" aria-labelledby="uploadTitle">
+      <label class="upload-box" id="uploadBox">
+        <input type="file" id="fileInput" accept=".xlsx,.csv,.tsv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+        <span class="upload-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 16V4"></path>
+            <path d="m7 9 5-5 5 5"></path>
+            <path d="M20 16.5v2a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5v-2"></path>
+          </svg>
+        </span>
+        <span class="upload-copy">
+          <span class="upload-title" id="uploadTitle">Escolher arquivo</span>
+          <span class="upload-hint" id="uploadHint">Selecione um arquivo .xlsx, .csv ou .tsv com as colunas Bola1 a Bola6.</span>
+        </span>
+      </label>
+      <div class="status" id="fileStatus" aria-live="polite">Nenhum arquivo carregado.</div>
+    </section>
+
+    <section class="card">
+      <div class="tabs" id="tabsList" role="tablist" aria-label="Seções">
+        <button type="button" role="tab" id="tabFrequency" data-tab="frequency" aria-selected="true" aria-controls="panelFrequency">Frequência</button>
+        <button type="button" role="tab" id="tabGenerator" data-tab="generator" aria-selected="false" aria-controls="panelGenerator">Gerador</button>
+      </div>
+
+      <div class="panel" id="panelFrequency" role="tabpanel" aria-labelledby="tabFrequency">
+        <div class="empty" id="emptyState">
+          <h2 id="emptyTitle">Carregue um arquivo para começar</h2>
+          <p id="emptyHint">Os números de 1 a 60 serão coloridos do verde (menos sorteados) ao vermelho (mais sorteados).</p>
+        </div>
+
+        <div id="frequencyContent" hidden>
+          <div class="stats">
+            <div class="stat">
+              <div class="stat-label" id="statDrawsLabel">Sorteios</div>
+              <div class="stat-value" id="statDraws">0</div>
+            </div>
+            <div class="stat">
+              <div class="stat-label" id="statAverageLabel">Média por número</div>
+              <div class="stat-value" id="statAverage">0</div>
+            </div>
+          </div>
+          <div class="grid" id="numberGrid" role="list"></div>
+          <div class="legend">
+            <div class="legend-bar" aria-hidden="true"></div>
+            <div class="legend-labels">
+              <span id="legendMin">Mín. 0</span>
+              <span id="legendAvg">Média 0</span>
+              <span id="legendMax">Máx. 0</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel" id="panelGenerator" role="tabpanel" aria-labelledby="tabGenerator" hidden>
+        <div class="methods" id="methods">
+          <label class="method selected" id="methodUniformCard">
+            <input type="radio" name="method" id="methodUniform" value="uniform" checked>
+            <span>
+              <span class="method-title" id="methodUniformTitle">Totalmente aleatório</span>
+              <span class="method-desc" id="methodUniformDesc">Escolhe 6 números distintos com chances iguais para todos, usando aleatoriedade criptográfica.</span>
+            </span>
+          </label>
+          <label class="method disabled" id="methodWeightedCard">
+            <input type="radio" name="method" id="methodWeighted" value="weighted" disabled>
+            <span>
+              <span class="method-title" id="methodWeightedTitle">Ponderado pela frequência</span>
+              <span class="method-desc" id="methodWeightedDesc">Dá mais peso aos números sorteados abaixo da média: w = máx(média − frequência, 0,1 × média). Números acima da média continuam possíveis.</span>
+            </span>
+          </label>
+        </div>
+        <p class="hint" id="weightedDisabledHint">Carregue um arquivo de dados para desbloquear este método.</p>
+        <div class="generate-row">
+          <button type="button" class="primary" id="generateBtn">Gerar 6 números</button>
+        </div>
+        <div class="result">
+          <h3 id="resultTitle">Resultado</h3>
+          <div class="balls" id="resultBalls" aria-live="polite"></div>
+          <p class="result-placeholder" id="resultPlaceholder">Clique em gerar para sortear 6 números.</p>
+          <p class="result-meta" id="resultMeta" hidden></p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function (global) {
+      'use strict';
+
+      var TOTAL_NUMBERS = 60;
+      var PICK_COUNT = 6;
+
+      var TRANSLATIONS = {
+        pt: {
+          pageTitle: 'Analisador Mega-Sena',
+          subtitle: 'Analise a frequência dos números e gere jogos com dois algoritmos.',
+          languageLabel: 'Idioma',
+          tabsLabel: 'Seções',
+          uploadButton: 'Escolher arquivo',
+          uploadHint: 'Selecione um arquivo .xlsx, .csv ou .tsv com as colunas Bola1 a Bola6.',
+          noFile: 'Nenhum arquivo carregado.',
+          loading: 'Lendo arquivo...',
+          loaded: '{draws} sorteios carregados ({skipped} linhas ignoradas).',
+          error_missing_headers: 'Não foi possível encontrar as colunas Bola1 a Bola6 no arquivo.',
+          error_no_draws: 'Nenhum sorteio válido foi encontrado no arquivo.',
+          error_read: 'Não foi possível ler o arquivo. Verifique se o formato é válido.',
+          error_unsupported: 'Formato de arquivo não suportado. Use .xlsx, .csv ou .tsv.',
+          tabFrequency: 'Frequência',
+          tabGenerator: 'Gerador',
+          emptyTitle: 'Carregue um arquivo para começar',
+          emptyHint: 'Os números de 1 a 60 serão coloridos do verde (menos sorteados) ao vermelho (mais sorteados).',
+          statDraws: 'Sorteios',
+          statAverage: 'Média por número',
+          numberAria: 'Número {n}: {count} sorteios',
+          legendMin: 'Mín. {value}',
+          legendAvg: 'Média {value}',
+          legendMax: 'Máx. {value}',
+          methodUniformTitle: 'Totalmente aleatório',
+          methodUniformDesc: 'Escolhe 6 números distintos com chances iguais para todos, usando aleatoriedade criptográfica.',
+          methodWeightedTitle: 'Ponderado pela frequência',
+          methodWeightedDesc: 'Dá mais peso aos números sorteados abaixo da média: w = máx(média − frequência, 0,1 × média). Números acima da média continuam possíveis.',
+          weightedDisabledHint: 'Carregue um arquivo de dados para desbloquear este método.',
+          generate: 'Gerar 6 números',
+          resultTitle: 'Resultado',
+          resultPlaceholder: 'Clique em gerar para sortear 6 números.',
+          resultMeta: 'Método: {method}'
+        },
+        en: {
+          pageTitle: 'Mega-Sena Analyzer',
+          subtitle: 'Analyze number frequencies and generate games with two algorithms.',
+          languageLabel: 'Language',
+          tabsLabel: 'Sections',
+          uploadButton: 'Choose file',
+          uploadHint: 'Select an .xlsx, .csv or .tsv file with columns Bola1 to Bola6.',
+          noFile: 'No file loaded.',
+          loading: 'Reading file...',
+          loaded: '{draws} draws loaded ({skipped} rows skipped).',
+          error_missing_headers: 'Could not find the Bola1 to Bola6 columns in the file.',
+          error_no_draws: 'No valid draws were found in the file.',
+          error_read: 'Could not read the file. Check that its format is valid.',
+          error_unsupported: 'Unsupported file format. Use .xlsx, .csv or .tsv.',
+          tabFrequency: 'Frequency',
+          tabGenerator: 'Generator',
+          emptyTitle: 'Load a file to get started',
+          emptyHint: 'Numbers from 1 to 60 will be colored from green (least drawn) to red (most drawn).',
+          statDraws: 'Draws',
+          statAverage: 'Average per number',
+          numberAria: 'Number {n}: {count} draws',
+          legendMin: 'Min {value}',
+          legendAvg: 'Average {value}',
+          legendMax: 'Max {value}',
+          methodUniformTitle: 'Completely random',
+          methodUniformDesc: 'Picks 6 distinct numbers with equal chances for every number, using cryptographic randomness.',
+          methodWeightedTitle: 'Weighted by frequency',
+          methodWeightedDesc: 'Gives more weight to numbers drawn below average: w = max(average − frequency, 0.1 × average). Above-average numbers remain possible.',
+          weightedDisabledHint: 'Load a data file to unlock this method.',
+          generate: 'Generate 6 numbers',
+          resultTitle: 'Result',
+          resultPlaceholder: 'Click generate to draw 6 numbers.',
+          resultMeta: 'Method: {method}'
+        }
+      };
+
+      var state = {
+        lang: 'pt',
+        stats: null,
+        activeTab: 'frequency',
+        method: 'uniform',
+        result: null,
+        resultMethod: null,
+        message: null
+      };
+
+      function t(key, params) {
+        var dictionary = TRANSLATIONS[state.lang] || TRANSLATIONS.pt;
+        var text = dictionary[key] !== undefined ? dictionary[key] : (TRANSLATIONS.pt[key] !== undefined ? TRANSLATIONS.pt[key] : key);
+        if (params) {
+          Object.keys(params).forEach(function (name) {
+            text = text.split('{' + name + '}').join(String(params[name]));
+          });
+        }
+        return text;
+      }
+
+      function normalizeHeader(value) {
+        return String(value === null || value === undefined ? '' : value)
+          .trim()
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/[\s_\-]+/g, '');
+      }
+
+      function toBallNumber(value) {
+        if (typeof value === 'number') {
+          return Number.isInteger(value) ? value : null;
+        }
+        if (value === null || value === undefined) return null;
+        var text = String(value).trim();
+        if (!/^\d+$/.test(text)) return null;
+        var parsed = parseInt(text, 10);
+        return Number.isInteger(parsed) ? parsed : null;
+      }
+
+      function parseDrawRows(rows) {
+        if (!Array.isArray(rows)) {
+          return { ok: false, error: 'missing_headers', draws: [], skippedRows: 0 };
+        }
+
+        var headerIndex = -1;
+        var columnByBall = null;
+        for (var r = 0; r < rows.length; r++) {
+          var candidate = Array.isArray(rows[r]) ? rows[r] : [];
+          var columns = {};
+          for (var c = 0; c < candidate.length; c++) {
+            var match = /^bola0?([1-6])$/.exec(normalizeHeader(candidate[c]));
+            if (match) {
+              var ballIndex = Number(match[1]);
+              if (columns[ballIndex] === undefined) columns[ballIndex] = c;
+            }
+          }
+          var foundAll = true;
+          for (var i = 1; i <= 6; i++) {
+            if (columns[i] === undefined) { foundAll = false; break; }
+          }
+          if (foundAll) {
+            headerIndex = r;
+            columnByBall = columns;
+            break;
+          }
+        }
+
+        if (headerIndex === -1) {
+          return { ok: false, error: 'missing_headers', draws: [], skippedRows: 0 };
+        }
+
+        var draws = [];
+        var skippedRows = 0;
+        for (var rowIndex = headerIndex + 1; rowIndex < rows.length; rowIndex++) {
+          var row = Array.isArray(rows[rowIndex]) ? rows[rowIndex] : [];
+          var isBlank = true;
+          for (var cellIndex = 0; cellIndex < row.length; cellIndex++) {
+            if (row[cellIndex] !== null && row[cellIndex] !== undefined && String(row[cellIndex]).trim() !== '') {
+              isBlank = false;
+              break;
+            }
+          }
+          if (isBlank) continue;
+
+          var numbers = [];
+          var valid = true;
+          for (var ball = 1; ball <= 6; ball++) {
+            var value = toBallNumber(row[columnByBall[ball]]);
+            if (value === null || value < 1 || value > TOTAL_NUMBERS) {
+              valid = false;
+              break;
+            }
+            numbers.push(value);
+          }
+          if (valid && new Set(numbers).size !== 6) valid = false;
+
+          if (valid) {
+            draws.push(numbers);
+          } else {
+            skippedRows++;
+          }
+        }
+
+        if (draws.length === 0) {
+          return { ok: false, error: 'no_draws', draws: [], skippedRows: skippedRows };
+        }
+
+        return { ok: true, draws: draws, skippedRows: skippedRows };
+      }
+
+      function decodeXml(value) {
+        return String(value).replace(/&(#x[0-9a-fA-F]+|#\d+|amp|lt|gt|quot|apos);/g, function (_, entity) {
+          if (entity === 'amp') return '&';
+          if (entity === 'lt') return '<';
+          if (entity === 'gt') return '>';
+          if (entity === 'quot') return '"';
+          if (entity === 'apos') return "'";
+          if (entity.charAt(0) === '#') {
+            var code = entity.charAt(1).toLowerCase() === 'x'
+              ? parseInt(entity.slice(2), 16)
+              : parseInt(entity.slice(1), 10);
+            return Number.isFinite(code) ? String.fromCodePoint(code) : '';
+          }
+          return '';
+        });
+      }
+
+      function getAttribute(attributes, name) {
+        var escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        var pattern = new RegExp('(?:^|\\s)' + escaped + '\\s*=\\s*["\']([^"\']*)["\']');
+        var match = pattern.exec(attributes);
+        return match ? decodeXml(match[1]) : null;
+      }
+
+      function extractTextRuns(content) {
+        var result = '';
+        var pattern = /<(?:[A-Za-z_][\w.-]*:)?t\b[^>]*>([\s\S]*?)<\/(?:[A-Za-z_][\w.-]*:)?t>/g;
+        var match;
+        while ((match = pattern.exec(content)) !== null) {
+          result += decodeXml(match[1]);
+        }
+        return result;
+      }
+
+      function parseSharedStrings(xml) {
+        if (!xml) return [];
+        var strings = [];
+        var pattern = /<(?:[A-Za-z_][\w.-]*:)?si\b[^>]*>([\s\S]*?)<\/(?:[A-Za-z_][\w.-]*:)?si>/g;
+        var match;
+        while ((match = pattern.exec(xml)) !== null) {
+          strings.push(extractTextRuns(match[1]));
+        }
+        return strings;
+      }
+
+      function columnIndexFromReference(reference) {
+        var letters = /^[A-Za-z]+/.exec(String(reference || ''));
+        if (!letters) return -1;
+        var index = 0;
+        for (var i = 0; i < letters[0].length; i++) {
+          index = index * 26 + (letters[0].charAt(i).toUpperCase().charCodeAt(0) - 64);
+        }
+        return index - 1;
+      }
+
+      function parseSheetXml(xml, sharedStrings) {
+        var rows = [];
+        var rowPattern = /<(?:[A-Za-z_][\w.-]*:)?row\b[^>]*>([\s\S]*?)<\/(?:[A-Za-z_][\w.-]*:)?row>/g;
+        var rowMatch;
+        while ((rowMatch = rowPattern.exec(xml)) !== null) {
+          var rowContent = rowMatch[1];
+          var row = [];
+          var nextColumn = 0;
+          var cellPattern = /<(?:[A-Za-z_][\w.-]*:)?c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/(?:[A-Za-z_][\w.-]*:)?c>)/g;
+          var cellMatch;
+          while ((cellMatch = cellPattern.exec(rowContent)) !== null) {
+            var attributes = cellMatch[1] || '';
+            var body = cellMatch[2] || '';
+            var reference = getAttribute(attributes, 'r');
+            var column = reference ? columnIndexFromReference(reference) : nextColumn;
+            if (column < 0) column = nextColumn;
+            nextColumn = column + 1;
+
+            var type = getAttribute(attributes, 't');
+            var value = '';
+            if (type === 'inlineStr') {
+              var inlineMatch = /<(?:[A-Za-z_][\w.-]*:)?is\b[^>]*>([\s\S]*?)<\/(?:[A-Za-z_][\w.-]*:)?is>/.exec(body);
+              value = extractTextRuns(inlineMatch ? inlineMatch[1] : body);
+            } else {
+              var valueMatch = /<(?:[A-Za-z_][\w.-]*:)?v\b[^>]*>([\s\S]*?)<\/(?:[A-Za-z_][\w.-]*:)?v>/.exec(body);
+              var raw = valueMatch ? decodeXml(valueMatch[1]) : '';
+              if (type === 's') {
+                var sharedIndex = parseInt(raw.trim(), 10);
+                value = Number.isFinite(sharedIndex) ? (sharedStrings[sharedIndex] !== undefined ? sharedStrings[sharedIndex] : '') : '';
+              } else {
+                value = raw;
+              }
+            }
+            row[column] = value;
+          }
+          rows.push(row);
+        }
+        return rows;
+      }
+
+      function readZipEntries(bytes) {
+        var view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+        var eocd = -1;
+        var lowest = Math.max(0, bytes.length - 65557);
+        for (var i = bytes.length - 22; i >= lowest; i--) {
+          if (bytes[i] === 0x50 && bytes[i + 1] === 0x4b && bytes[i + 2] === 0x05 && bytes[i + 3] === 0x06) {
+            eocd = i;
+            break;
+          }
+        }
+        if (eocd === -1) throw new Error('Invalid XLSX: missing central directory');
+
+        var totalEntries = view.getUint16(eocd + 10, true);
+        var offset = view.getUint32(eocd + 16, true);
+        var entries = new Map();
+        var decoder = new TextDecoder('utf-8');
+
+        for (var entryIndex = 0; entryIndex < totalEntries; entryIndex++) {
+          if (view.getUint32(offset, true) !== 0x02014b50) {
+            throw new Error('Invalid XLSX: corrupt central directory');
+          }
+          var method = view.getUint16(offset + 10, true);
+          var compressedSize = view.getUint32(offset + 20, true);
+          var nameLength = view.getUint16(offset + 28, true);
+          var extraLength = view.getUint16(offset + 30, true);
+          var commentLength = view.getUint16(offset + 32, true);
+          var localOffset = view.getUint32(offset + 42, true);
+          var name = decoder.decode(bytes.subarray(offset + 46, offset + 46 + nameLength));
+          entries.set(name, {
+            method: method,
+            compressedSize: compressedSize,
+            localOffset: localOffset
+          });
+          offset += 46 + nameLength + extraLength + commentLength;
+        }
+        return entries;
+      }
+
+      function readZipEntryText(bytes, entries, name) {
+        var entry = entries.get(name);
+        if (!entry) return Promise.resolve(null);
+        var view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+        if (view.getUint32(entry.localOffset, true) !== 0x04034b50) {
+          return Promise.reject(new Error('Invalid XLSX: corrupt local header'));
+        }
+        var nameLength = view.getUint16(entry.localOffset + 26, true);
+        var extraLength = view.getUint16(entry.localOffset + 28, true);
+        var start = entry.localOffset + 30 + nameLength + extraLength;
+        var compressed = bytes.subarray(start, start + entry.compressedSize);
+        var inflated;
+
+        if (entry.method === 0) {
+          inflated = Promise.resolve(compressed);
+        } else if (entry.method === 8) {
+          if (typeof DecompressionStream === 'undefined') {
+            return Promise.reject(new Error('This browser cannot decompress XLSX files'));
+          }
+          var stream = new Blob([compressed]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+          inflated = new Response(stream).arrayBuffer().then(function (buffer) {
+            return new Uint8Array(buffer);
+          });
+        } else {
+          return Promise.reject(new Error('Unsupported XLSX compression method'));
+        }
+
+        return inflated.then(function (data) {
+          return new TextDecoder('utf-8').decode(data);
+        });
+      }
+
+      function resolveZipPath(baseDirectory, target) {
+        var combined = String(target).charAt(0) === '/'
+          ? String(target).slice(1)
+          : baseDirectory + '/' + String(target);
+        var parts = combined.split('/');
+        var result = [];
+        for (var i = 0; i < parts.length; i++) {
+          var part = parts[i];
+          if (!part || part === '.') continue;
+          if (part === '..') result.pop();
+          else result.push(part);
+        }
+        return result.join('/');
+      }
+
+      function findWorksheetPath(bytes, entries) {
+        var workbook = readZipEntryText(bytes, entries, 'xl/workbook.xml');
+        var relationships = readZipEntryText(bytes, entries, 'xl/_rels/workbook.xml.rels');
+        return Promise.all([workbook, relationships]).then(function (documents) {
+          var workbookXml = documents[0];
+          var relsXml = documents[1];
+          if (workbookXml && relsXml) {
+            var sheetTag = /<(?:[A-Za-z_][\w.-]*:)?sheet\b[^>]*>/.exec(workbookXml);
+            if (sheetTag) {
+              var relationshipId = getAttribute(sheetTag[0], 'r:id') || getAttribute(sheetTag[0], 'id');
+              if (relationshipId) {
+                var relPattern = /<(?:[A-Za-z_][\w.-]*:)?Relationship\b[^>]*>/g;
+                var relMatch;
+                while ((relMatch = relPattern.exec(relsXml)) !== null) {
+                  if (getAttribute(relMatch[0], 'Id') === relationshipId) {
+                    var target = getAttribute(relMatch[0], 'Target');
+                    if (target) {
+                      var path = resolveZipPath('xl', target);
+                      if (entries.has(path)) return path;
+                    }
+                  }
+                }
+              }
+            }
+          }
+          var sheetNames = Array.from(entries.keys()).filter(function (name) {
+            return /^xl\/worksheets\/sheet\d+\.xml$/i.test(name);
+          }).sort(function (a, b) {
+            var aNum = parseInt(/([0-9]+)\.xml$/i.exec(a)[1], 10);
+            var bNum = parseInt(/([0-9]+)\.xml$/i.exec(b)[1], 10);
+            return aNum - bNum;
+          });
+          if (sheetNames.length > 0) return sheetNames[0];
+          var anySheet = Array.from(entries.keys()).find(function (name) {
+            return /^xl\/worksheets\/.+\.xml$/i.test(name);
+          });
+          if (anySheet) return anySheet;
+          throw new Error('Invalid XLSX: no worksheet found');
+        });
+      }
+
+      function parseXlsxBuffer(buffer) {
+        var bytes = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
+        return Promise.resolve().then(function () {
+          var entries = readZipEntries(bytes);
+          var sharedStringsPromise = readZipEntryText(bytes, entries, 'xl/sharedStrings.xml').then(parseSharedStrings);
+          return Promise.all([findWorksheetPath(bytes, entries), sharedStringsPromise]).then(function (results) {
+            var sheetPath = results[0];
+            var sharedStrings = results[1];
+            return readZipEntryText(bytes, entries, sheetPath).then(function (sheetXml) {
+              if (!sheetXml) throw new Error('Invalid XLSX: worksheet is empty');
+              return parseSheetXml(sheetXml, sharedStrings);
+            });
+          });
+        });
+      }
+
+      function detectDelimiter(text) {
+        var counts = { ',': 0, ';': 0, '\t': 0 };
+        var inQuotes = false;
+        for (var i = 0; i < text.length; i++) {
+          var ch = text.charAt(i);
+          if (ch === '"') {
+            if (inQuotes && text.charAt(i + 1) === '"') { i++; continue; }
+            inQuotes = !inQuotes;
+            continue;
+          }
+          if (!inQuotes) {
+            if (ch === '\n' || ch === '\r') break;
+            if (counts[ch] !== undefined) counts[ch]++;
+          }
+        }
+        var best = ',';
+        if (counts[';'] > counts[best]) best = ';';
+        if (counts['\t'] > counts[best]) best = '\t';
+        return best;
+      }
+
+      function parseCsvText(text, delimiter) {
+        var source = String(text === null || text === undefined ? '' : text).replace(/^\uFEFF/, '');
+        var sep = delimiter || detectDelimiter(source);
+        var rows = [];
+        var row = [];
+        var field = '';
+        var inQuotes = false;
+
+        for (var i = 0; i < source.length; i++) {
+          var ch = source.charAt(i);
+          if (inQuotes) {
+            if (ch === '"') {
+              if (source.charAt(i + 1) === '"') { field += '"'; i++; }
+              else inQuotes = false;
+            } else {
+              field += ch;
+            }
+          } else if (ch === '"' && field === '') {
+            inQuotes = true;
+          } else if (ch === sep) {
+            row.push(field);
+            field = '';
+          } else if (ch === '\n' || ch === '\r') {
+            if (ch === '\r' && source.charAt(i + 1) === '\n') i++;
+            row.push(field);
+            rows.push(row);
+            row = [];
+            field = '';
+          } else {
+            field += ch;
+          }
+        }
+        if (field.length > 0 || row.length > 0) {
+          row.push(field);
+          rows.push(row);
+        }
+        return rows;
+      }
+
+      function computeStats(draws) {
+        var counts = new Array(TOTAL_NUMBERS).fill(0);
+        for (var i = 0; i < draws.length; i++) {
+          var draw = draws[i];
+          for (var j = 0; j < draw.length; j++) {
+            var number = draw[j];
+            if (number >= 1 && number <= TOTAL_NUMBERS) counts[number - 1]++;
+          }
+        }
+        var totalDraws = draws.length;
+        var totalBalls = 0;
+        for (var k = 0; k < counts.length; k++) totalBalls += counts[k];
+        var average = totalBalls / TOTAL_NUMBERS;
+        var min = Math.min.apply(null, counts);
+        var max = Math.max.apply(null, counts);
+        return {
+          counts: counts,
+          totalDraws: totalDraws,
+          totalBalls: totalBalls,
+          average: average,
+          min: min,
+          max: max
+        };
+      }
+
+      function weightedWeights(counts, average) {
+        var avg = average;
+        if (avg === undefined || avg === null) {
+          avg = counts.reduce(function (sum, value) { return sum + value; }, 0) / counts.length;
+        }
+        var floor = 0.1 * avg;
+        return counts.map(function (count) {
+          return Math.max(avg - count, floor);
+        });
+      }
+
+      function secureInt(max) {
+        if (max <= 0) throw new Error('max must be positive');
+        var limit = Math.floor(4294967296 / max) * max;
+        var buffer = new Uint32Array(1);
+        while (true) {
+          global.crypto.getRandomValues(buffer);
+          if (buffer[0] < limit) return buffer[0] % max;
+        }
+      }
+
+      function secureFloat() {
+        var buffer = new Uint32Array(2);
+        global.crypto.getRandomValues(buffer);
+        var high = buffer[0] >>> 5;
+        var low = buffer[1] >>> 6;
+        return (high * 67108864 + low) / 9007199254740992;
+      }
+
+      function generateUniform(randInt) {
+        var pick = randInt || secureInt;
+        var pool = [];
+        for (var i = 1; i <= TOTAL_NUMBERS; i++) pool.push(i);
+        var chosen = [];
+        for (var j = 0; j < PICK_COUNT; j++) {
+          var offset = pick(TOTAL_NUMBERS - j);
+          var index = j + offset;
+          var temp = pool[j];
+          pool[j] = pool[index];
+          pool[index] = temp;
+          chosen.push(pool[j]);
+        }
+        chosen.sort(function (a, b) { return a - b; });
+        return chosen;
+      }
+
+      function generateWeighted(counts, average, randomFloat) {
+        var random = randomFloat || secureFloat;
+        var weights = weightedWeights(counts, average);
+        var numbers = [];
+        var activeWeights = [];
+        for (var i = 0; i < TOTAL_NUMBERS; i++) {
+          numbers.push(i + 1);
+          activeWeights.push(weights[i] > 0 ? weights[i] : 1);
+        }
+        var chosen = [];
+        for (var k = 0; k < PICK_COUNT; k++) {
+          var total = 0;
+          for (var w = 0; w < activeWeights.length; w++) total += activeWeights[w];
+          if (total <= 0) {
+            var fallbackIndex = Math.floor(random() * numbers.length);
+            if (fallbackIndex >= numbers.length) fallbackIndex = numbers.length - 1;
+            chosen.push(numbers[fallbackIndex]);
+            numbers.splice(fallbackIndex, 1);
+            activeWeights.splice(fallbackIndex, 1);
+            continue;
+          }
+          var threshold = random() * total;
+          var cumulative = 0;
+          var pickedIndex = activeWeights.length - 1;
+          for (var a = 0; a < activeWeights.length; a++) {
+            cumulative += activeWeights[a];
+            if (threshold < cumulative) {
+              pickedIndex = a;
+              break;
+            }
+          }
+          chosen.push(numbers[pickedIndex]);
+          numbers.splice(pickedIndex, 1);
+          activeWeights.splice(pickedIndex, 1);
+        }
+        chosen.sort(function (a, b) { return a - b; });
+        return chosen;
+      }
+
+      function frequencyHue(count, min, average, max) {
+        if (max === min) return 60;
+        if (count <= average) {
+          var lowSpan = average - min;
+          var lowRatio = lowSpan > 0 ? (count - min) / lowSpan : 0;
+          return 120 - 60 * Math.max(0, Math.min(1, lowRatio));
+        }
+        var highSpan = max - average;
+        var highRatio = highSpan > 0 ? (count - average) / highSpan : 0;
+        return 60 - 60 * Math.max(0, Math.min(1, highRatio));
+      }
+
+      var dom = {};
+
+      function cacheDom() {
+        var ids = [
+          'pageTitle', 'pageSubtitle', 'langSwitchGroup', 'langPt', 'langEn', 'uploadBox',
+          'fileInput', 'uploadTitle', 'uploadHint', 'fileStatus', 'tabsList', 'tabFrequency', 'tabGenerator',
+          'panelFrequency', 'panelGenerator', 'emptyState', 'emptyTitle', 'emptyHint',
+          'frequencyContent', 'statDrawsLabel', 'statDraws', 'statAverageLabel', 'statAverage',
+          'numberGrid', 'legendMin', 'legendAvg', 'legendMax', 'methodUniformCard',
+          'methodUniform', 'methodUniformTitle', 'methodUniformDesc', 'methodWeightedCard',
+          'methodWeighted', 'methodWeightedTitle', 'methodWeightedDesc', 'weightedDisabledHint',
+          'generateBtn', 'resultTitle', 'resultBalls', 'resultPlaceholder', 'resultMeta'
+        ];
+        ids.forEach(function (id) { dom[id] = document.getElementById(id); });
+      }
+
+      function applyTranslations() {
+        document.documentElement.lang = state.lang === 'pt' ? 'pt-BR' : 'en';
+        document.title = t('pageTitle');
+        var mapped = {
+          pageTitle: 'pageTitle',
+          pageSubtitle: 'subtitle',
+          uploadTitle: 'uploadButton',
+          uploadHint: 'uploadHint',
+          tabFrequency: 'tabFrequency',
+          tabGenerator: 'tabGenerator',
+          emptyTitle: 'emptyTitle',
+          emptyHint: 'emptyHint',
+          statDrawsLabel: 'statDraws',
+          statAverageLabel: 'statAverage',
+          legendMin: 'legendMin',
+          legendAvg: 'legendAvg',
+          legendMax: 'legendMax',
+          methodUniformTitle: 'methodUniformTitle',
+          methodUniformDesc: 'methodUniformDesc',
+          methodWeightedTitle: 'methodWeightedTitle',
+          methodWeightedDesc: 'methodWeightedDesc',
+          weightedDisabledHint: 'weightedDisabledHint',
+          generateBtn: 'generate',
+          resultTitle: 'resultTitle',
+          resultPlaceholder: 'resultPlaceholder'
+        };
+        Object.keys(mapped).forEach(function (id) {
+          if (dom[id]) dom[id].textContent = t(mapped[id]);
+        });
+        dom.langSwitchGroup.setAttribute('aria-label', t('languageLabel'));
+        dom.tabsList.setAttribute('aria-label', t('tabsLabel'));
+        dom.langPt.setAttribute('aria-pressed', state.lang === 'pt' ? 'true' : 'false');
+        dom.langEn.setAttribute('aria-pressed', state.lang === 'en' ? 'true' : 'false');
+      }
+
+      function renderStatus() {
+        if (!dom.fileStatus) return;
+        if (!state.message) {
+          dom.fileStatus.textContent = t('noFile');
+          dom.fileStatus.className = 'status';
+          return;
+        }
+        dom.fileStatus.textContent = t(state.message.key, state.message.params);
+        dom.fileStatus.className = 'status' + (state.message.type ? ' ' + state.message.type : '');
+      }
+
+      function renderTabs() {
+        var isFrequency = state.activeTab === 'frequency';
+        dom.tabFrequency.setAttribute('aria-selected', isFrequency ? 'true' : 'false');
+        dom.tabGenerator.setAttribute('aria-selected', isFrequency ? 'false' : 'true');
+        dom.panelFrequency.hidden = !isFrequency;
+        dom.panelGenerator.hidden = isFrequency;
+      }
+
+      function renderFrequency() {
+        if (!state.stats) {
+          dom.emptyState.hidden = false;
+          dom.frequencyContent.hidden = true;
+          dom.numberGrid.innerHTML = '';
+          return;
+        }
+        var stats = state.stats;
+        dom.emptyState.hidden = true;
+        dom.frequencyContent.hidden = false;
+        dom.statDraws.textContent = String(stats.totalDraws);
+        dom.statAverage.textContent = stats.average.toFixed(1);
+        dom.legendMin.textContent = t('legendMin', { value: stats.min });
+        dom.legendAvg.textContent = t('legendAvg', { value: stats.average.toFixed(1) });
+        dom.legendMax.textContent = t('legendMax', { value: stats.max });
+
+        dom.numberGrid.innerHTML = '';
+        for (var number = 1; number <= TOTAL_NUMBERS; number++) {
+          var count = stats.counts[number - 1];
+          var hue = frequencyHue(count, stats.min, stats.average, stats.max);
+          var tile = document.createElement('div');
+          tile.className = 'tile';
+          tile.setAttribute('role', 'listitem');
+          tile.style.backgroundColor = 'hsl(' + hue.toFixed(1) + ', 62%, 32%)';
+          var label = t('numberAria', { n: String(number).padStart(2, '0'), count: count });
+          tile.setAttribute('aria-label', label);
+          tile.title = label;
+
+          var numberSpan = document.createElement('span');
+          numberSpan.className = 'tile-number';
+          numberSpan.textContent = String(number).padStart(2, '0');
+          var countSpan = document.createElement('span');
+          countSpan.className = 'tile-count';
+          countSpan.textContent = String(count);
+          tile.appendChild(numberSpan);
+          tile.appendChild(countSpan);
+          dom.numberGrid.appendChild(tile);
+        }
+      }
+
+      function renderGenerator() {
+        var hasStats = Boolean(state.stats);
+        dom.methodWeighted.disabled = !hasStats;
+        dom.methodWeightedCard.classList.toggle('disabled', !hasStats);
+        dom.methodWeightedCard.classList.toggle('selected', state.method === 'weighted' && hasStats);
+        dom.methodUniformCard.classList.toggle('selected', state.method === 'uniform');
+        dom.methodUniform.checked = state.method === 'uniform';
+        dom.methodWeighted.checked = state.method === 'weighted' && hasStats;
+        dom.weightedDisabledHint.hidden = hasStats;
+        dom.generateBtn.disabled = state.method === 'weighted' && !hasStats;
+
+        dom.resultBalls.innerHTML = '';
+        if (state.result) {
+          state.result.forEach(function (number) {
+            var ball = document.createElement('span');
+            ball.className = 'ball';
+            ball.textContent = String(number).padStart(2, '0');
+            dom.resultBalls.appendChild(ball);
+          });
+          dom.resultPlaceholder.hidden = true;
+          dom.resultMeta.hidden = false;
+          var resultMethod = state.resultMethod || state.method;
+          var methodKey = resultMethod === 'weighted' ? 'methodWeightedTitle' : 'methodUniformTitle';
+          dom.resultMeta.textContent = t('resultMeta', { method: t(methodKey) });
+        } else {
+          dom.resultPlaceholder.hidden = false;
+          dom.resultMeta.hidden = true;
+          dom.resultMeta.textContent = '';
+        }
+      }
+
+      function renderAll() {
+        renderStatus();
+        renderTabs();
+        renderFrequency();
+        renderGenerator();
+      }
+
+      function setLanguage(lang) {
+        if (!TRANSLATIONS[lang]) return;
+        state.lang = lang;
+        applyTranslations();
+        renderAll();
+      }
+
+      function failFile(errorKey) {
+        state.stats = null;
+        state.result = null;
+        state.resultMethod = null;
+        state.message = { key: errorKey, type: 'error' };
+        if (state.method === 'weighted') state.method = 'uniform';
+        renderAll();
+      }
+
+      function processFile(file) {
+        if (!file) return Promise.resolve();
+        var lowerName = String(file.name || '').toLowerCase();
+        var extension = lowerName.indexOf('.') !== -1 ? lowerName.split('.').pop() : '';
+
+        if (extension !== 'xlsx' && extension !== 'csv' && extension !== 'tsv') {
+          failFile('error_unsupported');
+          return Promise.resolve();
+        }
+
+        state.message = { key: 'loading', type: '' };
+        renderStatus();
+
+        var rowsPromise;
+        if (extension === 'xlsx') {
+          rowsPromise = file.arrayBuffer().then(parseXlsxBuffer);
+        } else {
+          rowsPromise = file.text().then(function (text) {
+            return parseCsvText(text, extension === 'tsv' ? '\t' : undefined);
+          });
+        }
+
+        return rowsPromise.then(function (rows) {
+          var parsed = parseDrawRows(rows);
+          if (!parsed.ok) {
+            failFile('error_' + parsed.error);
+          } else {
+            state.stats = computeStats(parsed.draws);
+            state.result = null;
+            state.resultMethod = null;
+            state.message = {
+              key: 'loaded',
+              params: { draws: parsed.draws.length, skipped: parsed.skippedRows },
+              type: 'success'
+            };
+            renderAll();
+          }
+        }).catch(function (error) {
+          if (global.console && global.console.error) global.console.error(error);
+          failFile('error_read');
+        });
+      }
+
+      function init() {
+        cacheDom();
+
+        dom.langPt.addEventListener('click', function () { setLanguage('pt'); });
+        dom.langEn.addEventListener('click', function () { setLanguage('en'); });
+
+        dom.tabFrequency.addEventListener('click', function () {
+          state.activeTab = 'frequency';
+          renderTabs();
+        });
+        dom.tabGenerator.addEventListener('click', function () {
+          state.activeTab = 'generator';
+          renderTabs();
+        });
+
+        dom.fileInput.addEventListener('change', function () {
+          var file = dom.fileInput.files && dom.fileInput.files[0];
+          processFile(file).then(function () { dom.fileInput.value = ''; });
+        });
+
+        ['dragenter', 'dragover'].forEach(function (eventName) {
+          dom.uploadBox.addEventListener(eventName, function (event) {
+            event.preventDefault();
+            dom.uploadBox.classList.add('dragover');
+          });
+        });
+        ['dragleave', 'drop'].forEach(function (eventName) {
+          dom.uploadBox.addEventListener(eventName, function (event) {
+            event.preventDefault();
+            dom.uploadBox.classList.remove('dragover');
+          });
+        });
+        dom.uploadBox.addEventListener('drop', function (event) {
+          var file = event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files[0];
+          processFile(file).then(function () { dom.fileInput.value = ''; });
+        });
+
+        dom.methodUniform.addEventListener('change', function () {
+          if (dom.methodUniform.checked) {
+            state.method = 'uniform';
+            renderGenerator();
+          }
+        });
+        dom.methodWeighted.addEventListener('change', function () {
+          if (dom.methodWeighted.checked && state.stats) {
+            state.method = 'weighted';
+            renderGenerator();
+          }
+        });
+
+        dom.generateBtn.addEventListener('click', function () {
+          if (state.method === 'weighted' && state.stats) {
+            state.result = generateWeighted(state.stats.counts, state.stats.average);
+            state.resultMethod = 'weighted';
+          } else {
+            state.method = 'uniform';
+            state.result = generateUniform();
+            state.resultMethod = 'uniform';
+          }
+          renderGenerator();
+        });
+
+        applyTranslations();
+        renderAll();
+      }
+
+      global.MegaSena = {
+        parseDrawRows: parseDrawRows,
+        parseCsvText: parseCsvText,
+        parseXlsxBuffer: parseXlsxBuffer,
+        computeStats: computeStats,
+        weightedWeights: weightedWeights,
+        generateUniform: generateUniform,
+        generateWeighted: generateWeighted,
+        frequencyHue: frequencyHue
+      };
+
+      if (typeof document !== 'undefined') {
+        if (document.readyState === 'loading') {
+          document.addEventListener('DOMContentLoaded', init);
+        } else {
+          init();
+        }
+      }
+    })(typeof window !== 'undefined' ? window : globalThis);
+  </script>
+</body>
+</html>
