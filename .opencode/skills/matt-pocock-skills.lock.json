@@ -1,0 +1,118 @@
+{
+  "name": "mattpocock-skills",
+  "version": "1.3.2",
+  "repository": "https://github.com/mattpocock/skills",
+  "tag": "v1.3.2",
+  "commit": "d1478fcb140db0b93c0c8df17bcfd311844749d0",
+  "license": "MIT",
+  "skills": [
+    {
+      "id": "ask-matt",
+      "source": "skills/engineering/ask-matt"
+    },
+    {
+      "id": "diagnosing-bugs",
+      "source": "skills/engineering/diagnosing-bugs"
+    },
+    {
+      "id": "grill-with-docs",
+      "source": "skills/engineering/grill-with-docs"
+    },
+    {
+      "id": "triage",
+      "source": "skills/engineering/triage"
+    },
+    {
+      "id": "improve-codebase-architecture",
+      "source": "skills/engineering/improve-codebase-architecture"
+    },
+    {
+      "id": "setup-matt-pocock-skills",
+      "source": "skills/engineering/setup-matt-pocock-skills"
+    },
+    {
+      "id": "tdd",
+      "source": "skills/engineering/tdd"
+    },
+    {
+      "id": "to-spec",
+      "source": "skills/engineering/to-spec"
+    },
+    {
+      "id": "to-tickets",
+      "source": "skills/engineering/to-tickets"
+    },
+    {
+      "id": "wayfinder",
+      "source": "skills/engineering/wayfinder"
+    },
+    {
+      "id": "implement",
+      "source": "skills/engineering/implement"
+    },
+    {
+      "id": "implement-spec",
+      "source": "skills/engineering/implement-spec"
+    },
+    {
+      "id": "prototype",
+      "source": "skills/engineering/prototype"
+    },
+    {
+      "id": "research",
+      "source": "skills/engineering/research"
+    },
+    {
+      "id": "domain-modeling",
+      "source": "skills/engineering/domain-modeling"
+    },
+    {
+      "id": "codebase-design",
+      "source": "skills/engineering/codebase-design"
+    },
+    {
+      "id": "code-review",
+      "source": "skills/engineering/code-review"
+    },
+    {
+      "id": "pr",
+      "source": "skills/engineering/pr"
+    },
+    {
+      "id": "retro",
+      "source": "skills/engineering/retro"
+    },
+    {
+      "id": "wizard",
+      "source": "skills/engineering/wizard"
+    },
+    {
+      "id": "grill-me",
+      "source": "skills/productivity/grill-me"
+    },
+    {
+      "id": "grilling",
+      "source": "skills/productivity/grilling"
+    },
+    {
+      "id": "handoff",
+      "source": "skills/productivity/handoff"
+    },
+    {
+      "id": "teach",
+      "source": "skills/productivity/teach"
+    },
+    {
+      "id": "to-questionnaire",
+      "source": "skills/productivity/to-questionnaire"
+    },
+    {
+      "id": "wait-what",
+      "source": "skills/productivity/wait-what"
+    },
+    {
+      "id": "writing-for-agents",
+      "source": "skills/productivity/writing-for-agents"
+    }
+  ]
+}

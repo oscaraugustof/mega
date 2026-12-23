@@ -1,0 +1,19 @@
+services:
+  opencode:
+    image: localhost/opencode-python:2.0.0
+    working_dir: ${PROJECT_DIR}
+    stdin_open: true
+    tty: true
+    volumes:
+      - opencode-data:/root/.local/share/opencode
+      - opencode-config:/root/.config/opencode
+      - ${PROJECT_DIR}:${PROJECT_DIR}
+    # Uncomment to pass an API key from your Ubuntu environment:
+    # environment:
+    #   - ANTHROPIC_API_KEY
+
+volumes:
+  opencode-data:
+    name: opencode-data
+  opencode-config:
+    name: opencode-config

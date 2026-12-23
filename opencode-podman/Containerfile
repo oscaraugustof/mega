@@ -1,0 +1,7 @@
+FROM ghcr.io/anomalyco/opencode:2.0.0
+
+RUN if command -v apk >/dev/null; then \
+      apk add --no-cache python3 py3-pip git; \
+    else \
+      apt-get update && apt-get install -y python3 python3-pip python3-venv git; \
+    fi
